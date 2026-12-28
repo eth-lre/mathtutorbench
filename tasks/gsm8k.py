@@ -30,9 +30,13 @@ class GSM8K(Task):
 
     def parse_response(self, response: str) -> float:
         """Extract the final answer from the model's response"""
-        numbers = re.findall(r'-?\d*\.?\d+', response)
+        # Keep comma-grouped thousands together, as the gold-answer
+        # template already removes those separators.
+        numbers = re.findall(
+            r'-?(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?|\.\d+)', response
+        )
         if numbers:
-            return str(numbers[-1])
+            return numbers[-1].replace(",", "")
         return None
 
     def apply_regex(self, text: str, filter_config: Dict) -> List[str]:
