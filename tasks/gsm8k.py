@@ -1,4 +1,4 @@
-from typing import Dict, List, Union
+from typing import Dict, List, Optional
 import re
 from registry import TaskRegistry
 from .base import Task
@@ -28,15 +28,19 @@ filter_list = [
 @TaskRegistry.register("problem_solving")
 class GSM8K(Task):
 
-    def parse_response(self, response: str) -> float:
+    def parse_response(self, response: str) -> Optional[str]:
         """Extract the final answer from the model's response"""
         # Keep comma-grouped thousands together, as the gold-answer
         # template already removes those separators.
+        # The sign may precede a dollar symbol, including LaTeX's escaped \$.
         numbers = re.findall(
-            r'-?(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?|\.\d+)', response
+            r'([-\N{MINUS SIGN}]?)(?:\\?\$)?'
+            r'((?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?|\.\d+)',
+            response,
         )
         if numbers:
-            return numbers[-1].replace(",", "")
+            sign, amount = numbers[-1]
+            return ("-" if sign else "") + amount.replace(",", "")
         return None
 
     def apply_regex(self, text: str, filter_config: Dict) -> List[str]:
